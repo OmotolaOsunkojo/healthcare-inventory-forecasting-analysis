@@ -1,0 +1,14 @@
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.DS_Store
+.env
+.venv/
+venv/
+.idea/
+.vscode/
+.streamlit/secrets.toml
+Thumbs.db
+build/
+dist/
+*.egg-info/
