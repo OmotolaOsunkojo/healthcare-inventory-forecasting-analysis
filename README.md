@@ -1,118 +1,165 @@
-# Oncology Inventory Risk Dashboard
+## Dashboard Walkthrough
 
-A healthcare inventory analytics project that monitors stock health, flags critical replenishment risk, and identifies items likely to breach safety stock within the next 14 days.
+The dashboard is designed to support two audiences at once:
 
-This project combines SQL-style operational analysis, Python forecasting logic, and a Streamlit dashboard to support proactive inventory decision-making in a clinical setting.
+- **Decision-makers**, who need a fast view of current stock health and where operational risk is concentrated
+- **Operators and analysts**, who need to drill into the exact items, locations, and risk conditions driving that exposure
 
----
-
-## Project Objective
-
-Healthcare inventory failures are not just operational issues — they can directly affect service continuity and patient care.
-
-This project was built to answer three practical questions:
-
-1. Which items are currently at risk?
-2. Which high-criticality items cannot be replenished in time based on current stock cover vs supplier lead time?
-3. Which items are likely to fall below reorder level soon, based on recent usage patterns?
-
-The result is a dashboard that supports both executive monitoring and day-to-day operational review.
+It is structured into three views: **Overview**, **Live Operational Risk**, and **Item Risk History**.
 
 ---
 
-## Key Features
+## 1. Overview
 
-### 1. Executive Overview
-- Total SKUs monitored
-- Current low-stock items
-- Critical replenishment risks
-- 14-day projected breach risks
-- Current inventory value
-- Month-end inventory value trend
-- Category-level low-stock exposure
-- Portfolio-wide high-cost / low-cover priority items
+The **Overview** page is the executive summary layer of the dashboard.  
+It answers four core questions:
 
-### 2. Live Risk Monitor
-- Items already below reorder level
-- High-criticality items with days of cover below lead time
-- 14-day reorder breach watchlist
-- Location × category exposure heatmap
+- How large is the inventory estate being monitored?
+- How much stockout exposure has occurred historically?
+- How many items are currently at risk?
+- Which item groups combine operational fragility with financial importance?
 
-### 3. Item Deep-Dive
-- Opening stock trend over time
-- Reorder threshold overlay
-- Stockout event markers
-- Days-of-cover trend
-- Recent operational history for any item-location combination
+The KPI row surfaces the most important top-line metrics:
+- total SKUs monitored
+- historical stockout events
+- current low-stock items
+- critical risk items
+- projected 14-day breach risks
+- current inventory value
 
----
+Below that, the dashboard shows:
+- a **month-end inventory value trend**, which gives a portfolio-level view of how stock value changed across the year
+- a **below-reorder exposure by category chart**, which identifies where low-stock pressure is most concentrated
+- a **high-cost / low-cover table**, which highlights items that are both financially significant and operationally fragile
 
-## Analytical Logic
+This page is intended to help a reviewer understand the overall stock position before moving into detailed risk analysis.
 
-### Inventory Health
-The project establishes a baseline view of stock exposure across the year:
-- stockout frequency
-- below-reorder frequency
-- category-level risk concentration
-- repeated low-stock offenders
-
-### Critical Risk Exposure
-High-criticality items are isolated to identify:
-- items below safe stock levels
-- items with insufficient cover relative to lead time
-- locations with the highest operational exposure
-
-### Replenishment Performance
-The project evaluates whether replenishment is happening at the right time by looking at:
-- emergency restocks
-- structural under-protection
-- supplier disruption impact
-- cover-to-lead risk
-
-### Forecasting and Watchlisting
-Items are classified by usage volatility using coefficient of variation:
-- Moderate items are forecast using a 14-day rolling average
-- Volatile items are monitored through alert logic rather than simple forecasting
-
-A proactive watchlist is then created by flagging item-location combinations where projected usage is expected to consume the current safety buffer within the next 14 days.
+### Screenshot
+![Overview](screenshots/overview.png)
 
 ---
 
-## Notable Findings
+## 2. Live Operational Risk
 
-Examples of insights surfaced through the analysis include:
+The **Live Operational Risk** page is the action layer of the dashboard.  
+It focuses on what needs attention now.
 
-- Most stockout exposure is concentrated in high-criticality items
-- Oncology Unit and Laboratory carry the highest operational risk burden
-- Several reagent items combine high cost with weak stock protection
-- Some items have current days of cover below supplier lead time, meaning they cannot be safely replenished before stockout risk materializes
-- Short-term watchlisting reveals which item-location pairs are likely to breach reorder thresholds next
+This view breaks risk into three levels:
+
+### a. Items already below reorder level
+These are items whose current closing stock is already below the defined reorder threshold.  
+This is the most immediate inventory control signal, because the item has already moved into a below-safe-stock state.
+
+The table includes:
+- risk status
+- item and category
+- criticality
+- location
+- current stock
+- reorder level
+- days of cover
+- lead time
+- cost and inventory value
+
+### Screenshot
+![Risk Overview](screenshots/risk-overview.png)
+
+### b. High-criticality items that cannot be safely replenished in time
+This table is the most operationally serious view in the dashboard.
+
+It flags **High-criticality items where current days of cover are below supplier lead time**.  
+In practical terms, this means the available stock is likely to run out before replenishment can realistically arrive.
+
+The `cover_to_lead_ratio` field makes that relationship easier to interpret:
+- values **below 1.0x** indicate structurally unsafe cover
+- the lower the ratio, the more urgent the exposure
+
+### Screenshot
+![High Criticality Items](screenshots/high-criticality-items.png)
+
+### c. Items projected to breach safety stock within 14 days
+This section introduces a forward-looking monitoring layer.
+
+Using recent item-location demand patterns, the dashboard estimates projected usage over the next 14 days and compares that against the current safety buffer:
+
+`Safety Buffer = Closing Stock - Reorder Level`
+
+If projected usage is expected to consume that buffer, the item is flagged into the 14-day breach watchlist.
+
+This makes the dashboard proactive rather than purely reactive.
+
+### d. Exposure heatmap
+The heatmap summarises below-reorder exposure by **location × category**.
+
+It helps answer:
+- which operational units carry the heaviest low-stock burden
+- which product categories are driving that burden
+- whether risk is concentrated or broadly distributed across the estate
+
+### Screenshot
+![Exposure Heatmap](screenshots/heatmap.png)
 
 ---
 
-## Tech Stack
+## 3. Item Risk History
 
-- **Python**
-- **Pandas**
-- **Plotly**
-- **Streamlit**
-- **PostgreSQL / psycopg2** (optional local connection)
-- **Jupyter Notebook** for exploratory analysis
+The **Item Risk History** page is the drill-down layer of the dashboard.
+
+It allows the user to select any item-location pair and inspect how stock health evolved over time.
+
+This view is especially useful for understanding whether an item’s risk profile reflects:
+- sustained under-protection
+- repeated sharp demand swings
+- delayed replenishment
+- or temporary deterioration followed by recovery
+
+At the top of the page, the selected item-location pair is summarised using:
+- current closing stock
+- reorder level
+- days of cover
+- lead time
+- stockout days
+- cover / lead ratio
+
+### Screenshot
+![Item Deep-Dive](screenshots/item-deep-dive.png)
+
+### Stock trend with reorder threshold
+This chart shows opening stock over time, with the reorder level overlaid as a reference line.
+
+It is designed to make three patterns visible:
+- whether stock is trending down structurally
+- whether replenishment cycles are stabilising the item
+- whether inventory regularly approaches or crosses the reorder threshold
+
+### Days of cover trend
+The second chart tracks **days of cover** across time.
+
+This is often more interpretable than raw stock because it normalises stock position relative to consumption.  
+It answers the operational question: **how long can this item continue to support demand if usage continues at its current rate?**
+
+### Screenshot
+![Days of Cover Trend](screenshots/days-of-cover-trend.png)
+
+### Recent operational detail
+The final table shows the most recent daily history for the selected item-location pair, including:
+- stock opening and closing position
+- units received
+- units used
+- reorder level
+- days of cover
+- stockout and below-reorder flags
+
+This supports traceability and makes the dashboard useful not just for presentation, but for investigation.
 
 ---
 
-## Project Structure
+## Why the dashboard is structured this way
 
-```text
-healthcare-inventory-forecasting-analysis/
-├── app.py
-├── utils.py
-├── data/
-│   └── oncology_inventory_v2.csv
-├── notebooks/
-│   └── inventory_analysis.ipynb
-├── sql/
-├── visuals/
-├── requirements.txt
-├── .gitignore
-└── README.md
+The dashboard follows a deliberate decision-support flow:
+
+1. **Overview** → understand the scale and concentration of risk  
+2. **Live Operational Risk** → identify which items require action now  
+3. **Item Risk History** → investigate the history and mechanics behind a specific risk signal
+
+This structure makes the tool useful both as a portfolio project and as a practical operational dashboard.
